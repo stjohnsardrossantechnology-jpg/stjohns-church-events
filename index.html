@@ -104,6 +104,44 @@
 
     .show-more-btn:hover { text-decoration: underline; }
 
+    .pagination-bar {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .page-btn {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--bg-pill);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      background-color: var(--bg-pill);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .page-indicator {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      min-width: 84px;
+      text-align: center;
+    }
+
     .status-msg { text-align: center; color: var(--text-muted); font-size: 0.95rem; padding: 24px; }
 
     @media (max-width: 520px) {
@@ -117,10 +155,17 @@
     <div id="events-list" class="events-list">
       <div class="status-msg">Loading upcoming events...</div>
     </div>
+    <div id="pagination-bar" class="pagination-bar">
+      <button id="prev-btn" class="page-btn" type="button">← Previous</button>
+      <span id="page-indicator" class="page-indicator">Page 1 of 1</span>
+      <button id="next-btn" class="page-btn" type="button">Next →</button>
+    </div>
   </div>
 
   <script>
-    const EVENTS_FEED_URL = "./events.json?t=" + Date.now() + "";
+    const EVENTS_PER_PAGE = 5;
+    let allEvents = [];
+    let currentPage = 1;
 
     const clockIcon = `
       <svg viewBox="0 0 24 24" fill="currentColor">
@@ -140,21 +185,33 @@
       const timeOpts = { hour: "numeric", minute: "2-digit" };
       const startStr = start.toLocaleTimeString("en-US", timeOpts);
       const endStr = endIso ? new Date(endIso).toLocaleTimeString("en-US", timeOpts) : "";
-      const timeStr = endStr ? `${startStr} - ${endStr}` : startStr;
+      const timeStr = endStr ? `${startStr} -${endStr}` : startStr;
 
       return { month, day, timeStr };
     }
 
-    function renderEvents(events) {
+    function renderCurrentPage() {
       const listEl = document.getElementById("events-list");
+      const paginationBar = document.getElementById("pagination-bar");
+      const pageIndicator = document.getElementById("page-indicator");
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+
       listEl.innerHTML = "";
 
-      if (!events || events.length === 0) {
+      if (!allEvents || allEvents.length === 0) {
         listEl.innerHTML = `<div class="status-msg">No upcoming events scheduled.</div>`;
+        paginationBar.style.display = "none";
         return;
       }
 
-      events.forEach((ev) => {
+      const totalPages = Math.max(1, Math.ceil(allEvents.length / EVENTS_PER_PAGE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIndex = (currentPage - 1) * EVENTS_PER_PAGE;
+      const pageSlice = allEvents.slice(startIndex, startIndex + EVENTS_PER_PAGE);
+
+      pageSlice.forEach((ev) => {
         const { month, day, timeStr } = formatDateParts(ev.start, ev.end, ev.allDay);
         const descText = (ev.description || "").trim();
         const needsClamp = descText.length > 135 || descText.split("\n").length > 2;
@@ -199,22 +256,28 @@
 
         listEl.appendChild(card);
       });
+
+      paginationBar.style.display = totalPages > 1 ? "flex" : "none";
+      pageIndicator.textContent = `Page ${currentPage} of${totalPages}`;
+      prevBtn.disabled = currentPage === 1;
+      nextBtn.disabled = currentPage === totalPages;
     }
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderCurrentPage();
+      }
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      const totalPages = Math.ceil(allEvents.length / EVENTS_PER_PAGE);
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderCurrentPage();
+      }
+    });
 
     async function loadEvents() {
       try {
-        const res = await fetch(`${EVENTS_FEED_URL}?t=${Math.floor(Date.now() / 60000)}`);
-        if (!res.ok) throw new Error("Failed to fetch events");
-        const data = await res.json();
-        renderEvents(data.events || data);
-      } catch (err) {
-        console.error(err);
-        document.getElementById("events-list").innerHTML =
-          `<div class="status-msg">Unable to load calendar events right now.</div>`;
-      }
-    }
-
-    loadEvents();
-  </script>
-</body>
-</html>
+        const res = await fetch(`./
