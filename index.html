@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>St. John's Lutheran Church Upcoming Events</title>
+  <style>
+    :root {
+      --bg-card: #f4f4f5;
+      --bg-pill: #e4e4e7;
+      --text-main: #111827;
+      --text-muted: #374151;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: transparent;
+      color: var(--text-main);
+      padding: 16px;
+    }
+
+    .widget-container { max-width: 780px; margin: 0 auto; }
+
+    .widget-title {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--text-main);
+    }
+
+    .events-list { display: flex; flex-direction: column; gap: 16px; }
+
+    .event-card {
+      background-color: var(--bg-card);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .event-date { min-width: 44px; text-align: center; padding-top: 2px; flex-shrink: 0; }
+
+    .event-month {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .event-day { font-size: 1.45rem; font-weight: 700; color: var(--text-main); line-height: 1.15; }
+
+    .event-details { flex: 1; min-width: 0; }
+
+    .event-title { font-size: 1.125rem; font-weight: 700; color: var(--text-main); margin-bottom: 10px; }
+
+    .time-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .time-pill svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+    .event-description {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+      white-space: pre-line;
+    }
+
+    .event-description.clamped {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .show-more-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 4px;
+      padding: 0;
+      display: inline-block;
+    }
+
+    .show-more-btn:hover { text-decoration: underline; }
+
+    .status-msg { text-align: center; color: var(--text-muted); font-size: 0.95rem; padding: 24px; }
+
+    @media (max-width: 520px) {
+      .event-card { padding: 16px; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-container">
+    <h2 class="widget-title">St. John's Lutheran Church Upcoming Events</h2>
+    <div id="events-list" class="events-list">
+      <div class="status-msg">Loading upcoming events...</div>
+    </div>
+  </div>
+
+  <script>
+    const EVENTS_FEED_URL = "./events.json?t=" + Date.now() + "";
+
+    const clockIcon = `
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm4.293 14.707L11 11.414V6h2v4.586l4.707 4.707-1.414 1.414z"/>
+      </svg>
+    `;
+
+    function formatDateParts(startIso, endIso, isAllDay) {
+      const start = new Date(startIso);
+      const month = start.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+      const day = start.getDate();
+
+      if (isAllDay) {
+        return { month, day, timeStr: "All Day" };
+      }
+
+      const timeOpts = { hour: "numeric", minute: "2-digit" };
+      const startStr = start.toLocaleTimeString("en-US", timeOpts);
+      const endStr = endIso ? new Date(endIso).toLocaleTimeString("en-US", timeOpts) : "";
+      const timeStr = endStr ? `${startStr} - ${endStr}` : startStr;
+
+      return { month, day, timeStr };
+    }
+
+    function renderEvents(events) {
+      const listEl = document.getElementById("events-list");
+      listEl.innerHTML = "";
+
+      if (!events || events.length === 0) {
+        listEl.innerHTML = `<div class="status-msg">No upcoming events scheduled.</div>`;
+        return;
+      }
+
+      events.forEach((ev) => {
+        const { month, day, timeStr } = formatDateParts(ev.start, ev.end, ev.allDay);
+        const descText = (ev.description || "").trim();
+        const needsClamp = descText.length > 135 || descText.split("\n").length > 2;
+
+        const card = document.createElement("div");
+        card.className = "event-card";
+
+        card.innerHTML = `
+          <div class="event-date">
+            <div class="event-month"></div>
+            <div class="event-day"></div>
+          </div>
+          <div class="event-details">
+            <div class="event-title"></div>
+            <div class="time-pill">${clockIcon}<span></span></div>
+          </div>
+        `;
+
+        card.querySelector(".event-month").textContent = month;
+        card.querySelector(".event-day").textContent = day;
+        card.querySelector(".event-title").textContent = ev.title;
+        card.querySelector(".time-pill span").textContent = timeStr;
+
+        if (descText) {
+          const descEl = document.createElement("div");
+          descEl.className = `event-description ${needsClamp ? "clamped" : ""}`;
+          descEl.textContent = descText;
+          card.querySelector(".event-details").appendChild(descEl);
+
+          if (needsClamp) {
+            const btn = document.createElement("button");
+            btn.className = "show-more-btn";
+            btn.type = "button";
+            btn.textContent = "Show More";
+            btn.addEventListener("click", () => {
+              const isClamped = descEl.classList.toggle("clamped");
+              btn.textContent = isClamped ? "Show More" : "Show Less";
+            });
+            card.querySelector(".event-details").appendChild(btn);
+          }
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    async function loadEvents() {
+      try {
+        const res = await fetch(`${EVENTS_FEED_URL}?t=${Math.floor(Date.now() / 60000)}`);
+        if (!res.ok) throw new Error("Failed to fetch events");
+        const data = await res.json();
+        renderEvents(data.events || data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById("events-list").innerHTML =
+          `<div class="status-msg">Unable to load calendar events right now.</div>`;
+      }
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
