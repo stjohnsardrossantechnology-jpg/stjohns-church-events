@@ -185,7 +185,7 @@
       const timeOpts = { hour: "numeric", minute: "2-digit" };
       const startStr = start.toLocaleTimeString("en-US", timeOpts);
       const endStr = endIso ? new Date(endIso).toLocaleTimeString("en-US", timeOpts) : "";
-      const timeStr = endStr ? `${startStr} -${endStr}` : startStr;
+      const timeStr = endStr ? `${startStr} - ${endStr}` : startStr;
 
       return { month, day, timeStr };
     }
@@ -232,7 +232,7 @@
 
         card.querySelector(".event-month").textContent = month;
         card.querySelector(".event-day").textContent = day;
-        card.querySelector(".event-title").textContent = ev.title;
+        card.querySelector(".event-title").textContent = ev.title || "Untitled Event";
         card.querySelector(".time-pill span").textContent = timeStr;
 
         if (descText) {
@@ -258,7 +258,7 @@
       });
 
       paginationBar.style.display = totalPages > 1 ? "flex" : "none";
-      pageIndicator.textContent = `Page ${currentPage} of${totalPages}`;
+      pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
       prevBtn.disabled = currentPage === 1;
       nextBtn.disabled = currentPage === totalPages;
     }
@@ -280,4 +280,20 @@
 
     async function loadEvents() {
       try {
-        const res = await fetch(`./
+        const res = await fetch(`./events.json?t=${Math.floor(Date.now() / 60000)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : (data.events || []);
+        allEvents = rawList.sort((a, b) => new Date(a.start) - new Date(b.start));
+        renderCurrentPage();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("events-list").innerHTML =
+          `<div class="status-msg">Calendar error: ${err.message}</div>`;
+      }
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
