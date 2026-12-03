@@ -23,14 +23,6 @@
 
     .widget-container { max-width: 780px; margin: 0 auto; }
 
-    .widget-title {
-      text-align: center;
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 20px;
-      color: var(--text-main);
-    }
-
     .events-list { display: flex; flex-direction: column; gap: 16px; }
 
     .event-card {
@@ -150,7 +142,6 @@
 </head>
 <body>
   <div class="widget-container">
-    <h2 class="widget-title">St. John's Lutheran Church Upcoming Events</h2>
     <div id="events-list" class="events-list">
       <div class="status-msg">Loading upcoming events...</div>
     </div>
@@ -189,6 +180,11 @@
       return { month, day, timeStr };
     }
 
+    function notifyParentHeight() {
+      const height = document.documentElement.scrollHeight;
+      window.parent.postMessage({ type: "stjohns-events-resize", height }, "*");
+    }
+
     function renderCurrentPage() {
       const listEl = document.getElementById("events-list");
       const paginationBar = document.getElementById("pagination-bar");
@@ -201,6 +197,7 @@
       if (!allEvents || allEvents.length === 0) {
         listEl.innerHTML = `<div class="status-msg">No upcoming events scheduled.</div>`;
         paginationBar.style.display = "none";
+        notifyParentHeight();
         return;
       }
 
@@ -248,6 +245,7 @@
             btn.addEventListener("click", () => {
               const isClamped = descEl.classList.toggle("clamped");
               btn.textContent = isClamped ? "Show More" : "Show Less";
+              notifyParentHeight();
             });
             card.querySelector(".event-details").appendChild(btn);
           }
@@ -260,6 +258,8 @@
       pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
       prevBtn.disabled = currentPage === 1;
       nextBtn.disabled = currentPage === totalPages;
+
+      notifyParentHeight();
     }
 
     document.getElementById("prev-btn").addEventListener("click", () => {
@@ -275,24 +275,3 @@
         currentPage++;
         renderCurrentPage();
       }
-    });
-
-    async function loadEvents() {
-      try {
-        const res = await fetch(`./events.json?t=${Math.floor(Date.now() / 60000)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const rawList = Array.isArray(data) ? data : (data.events || []);
-        allEvents = rawList.sort((a, b) => new Date(a.start) - new Date(b.start));
-        renderCurrentPage();
-      } catch (err) {
-        console.error(err);
-        document.getElementById("events-list").innerHTML =
-          `<div class="status-msg">Calendar error: ${err.message}</div>`;
-      }
-    }
-
-    loadEvents();
-  </script>
-</body>
-</html>
