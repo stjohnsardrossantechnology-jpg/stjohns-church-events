@@ -275,3 +275,31 @@
         currentPage++;
         renderCurrentPage();
       }
+    });
+
+    async function loadEvents() {
+      try {
+        const res = await fetch(`./events.json?t=${Math.floor(Date.now() / 60000)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : (data.events || []);
+        allEvents = rawList.sort((a, b) => new Date(a.start) - new Date(b.start));
+        renderCurrentPage();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("events-list").innerHTML =
+          `<div class="status-msg">Calendar error: ${err.message}</div>`;
+        notifyParentHeight();
+      }
+    }
+
+    window.addEventListener("load", notifyParentHeight);
+    window.addEventListener("resize", notifyParentHeight);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(notifyParentHeight).observe(document.body);
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
