@@ -4,7 +4,7 @@ A lightweight, static event feed and embeddable calendar widget for [stjohnsardr
 
 ## How It Works
 
-1. **Automated Sync (`n8n`):** Every 15 minutes, a scheduled workflow pulls the next 10 upcoming events from the church's Google Calendar, formats and sorts them chronologically, and commits an updated `events.json` file to the `main` branch of this repository via the GitHub API.
+1. **Automated Sync (`n8n`):** Every 60 minutes, a scheduled workflow pulls the next 10 upcoming events from the church's Google Calendar, formats and sorts them chronologically, and commits an updated `events.json` file to the `main` branch of this repository via the GitHub API.
 2. **Static Hosting (GitHub Pages):** GitHub Pages serves `index.html` and `events.json` directly from `https://stjohnsardrossantechnology-jpg.github.io/stjohns-church-events/`.
 3. **Website Embed:** `index.html` fetches `./events.json` on load (with a cache-busting timestamp parameter) and renders the upcoming events list inside an `<iframe>` on the church website.
 
