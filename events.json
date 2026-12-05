@@ -1,13 +1,6 @@
 {
   "events": [
     {
-      "title": "Christmas Cookie and Movie Afternoon",
-      "start": "2026-12-05T13:00:00-06:00",
-      "end": "2026-12-05T16:30:00-06:00",
-      "allDay": false,
-      "description": "All ages are welcome to attend!\r\nDonations of undecorated cookies gratefully accepted, as well as volunteers to assist with cookies and other activity stations\r\n\r\nPlease RSVP by December 2: Carole 780-999-7307/carolehampshire@hotmail.com<mailto:780-999-7307/carolehampshire@hotmail.com> or to the church office stjohnsardrossan@outlook.com<mailto:stjohnsardrossan@outlook.com> or Kelly 780-919-6145"
-    },
-    {
       "title": "Second Sunday of Advent",
       "start": "2026-12-06T10:00:00-06:00",
       "end": "2026-12-06T11:00:00-06:00",
@@ -67,6 +60,13 @@
       "title": "Second Sunday of Christmas.",
       "start": "2027-01-03T10:00:00-06:00",
       "end": "2027-01-03T11:00:00-06:00",
+      "allDay": false,
+      "description": "Sunday Service"
+    },
+    {
+      "title": "Sunday Service",
+      "start": "2027-01-10T10:00:00-06:00",
+      "end": "2027-01-10T11:00:00-06:00",
       "allDay": false,
       "description": "Sunday Service"
     }
